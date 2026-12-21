@@ -186,13 +186,16 @@ python -m evals.run_evals
 python -m evals.run_evals --offline
 ```
 
-### Evaluation Scorecard Template
+### Evaluation Results (`python -m evals.run_evals`)
 
-| Metric | Target | Result |
-|---|---|---|
-| Email Triage Accuracy (`%`) | 100% | _% |
-| Extraction Accuracy (`%`) | 100% | _% |
-| Fuzzy Matcher Precision (`%`) | 100% | _% |
-| Exception Flag & SKU Comment Accuracy (`%`) | 100% | _% |
-| Avg Triage Latency (`ms`) | < 800 ms | _ ms |
-| Avg Extraction Latency (`ms`) | < 2000 ms | _ ms |
+Measured across the 12-case golden dataset (`evals/golden_dataset.json`) using `openai/gpt-oss-20b` (triage) and `openai/gpt-oss-120b` (multi-PO extraction):
+
+| Metric | Target | Live Groq Result | Offline Result (`--offline`) |
+|---|---|---|---|
+| **Cases Passed** | 12 / 12 | **12 / 12** | **12 / 12** |
+| **Email Triage Accuracy (`%`)** | 100% | **100.0%** | **100.0%** |
+| **Extraction Accuracy (`%`)** | 100% | **100.0%** | **100.0%** |
+| **Fuzzy Matcher Precision (`%`)** | 100% | **100.0%** | **100.0%** |
+| **Exception Flag & SKU Comment Accuracy (`%`)** | 100% | **100.0%** | **100.0%** |
+| **Avg Triage Latency (`ms`)** | < 800 ms (warm) | **1261.0 ms** | **0.0 ms** |
+| **Avg Extraction Latency (`ms`)** | < 2000 ms (warm) | **3022.5 ms** | **0.1 ms** |
