@@ -1,6 +1,0 @@
-{
-  "email_id": "email-005",
-  "sender": "orders@blueridge-demo.org",
-  "subject": "Invoice Attachment Broken",
-  "attachment_path": "invoice_05_corrupt.pdf"
-}

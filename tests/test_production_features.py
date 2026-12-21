@@ -271,3 +271,40 @@ async def test_email_triage_multi_format_bundle_and_multi_po(
             t.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         await bus.close()
+
+
+def test_scanned_image_only_pdf_extraction(tmp_path: Path) -> None:
+    """Verify image-only scanned PDFs extract PO/item text cleanly when do_ocr=True."""
+    import io
+    import pypdfium2 as pdfium
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+
+    from agents.email_monitor import _ocr_pdf_pages_fallback, get_docling_converter
+
+    src = pdfium.PdfDocument("sample_invoices/PO-27-02045.pdf")
+    try:
+        buf = io.BytesIO()
+        c = canvas.Canvas(buf, pagesize=letter)
+        for i in range(len(src)):
+            pil_img = src[i].render(scale=150 / 72).to_pil()
+            img_b = io.BytesIO()
+            pil_img.save(img_b, format="JPEG", quality=85)
+            img_b.seek(0)
+            c.drawImage(ImageReader(img_b), 0, 0, width=letter[0], height=letter[1])
+            c.showPage()
+        c.save()
+        scan_pdf_bytes = buf.getvalue()
+    finally:
+        src.close()
+
+    conv = get_docling_converter(do_ocr=True)
+    extracted = extract_attachment_bytes(
+        "PO-27-02045-scan.pdf", scan_pdf_bytes, converter=conv, do_ocr=True
+    )
+    assert "PO-27-02045" in extracted
+    assert "APEX WELLNESS" in extracted.upper()
+
+    fallback_extracted = _ocr_pdf_pages_fallback(scan_pdf_bytes)
+    assert "PO-27-02045" in fallback_extracted

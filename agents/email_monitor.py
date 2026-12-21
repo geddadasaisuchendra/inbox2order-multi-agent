@@ -16,6 +16,7 @@ import imaplib
 import io
 import json
 import logging
+import importlib.util
 from pathlib import Path
 import re
 import tempfile
@@ -23,8 +24,16 @@ import threading
 from typing import Any
 
 from docling.datamodel.base_models import DocumentStream, InputFormat
-from docling.datamodel.pipeline_options import PdfPipelineOptions
-from docling.document_converter import DocumentConverter, PdfFormatOption
+from docling.datamodel.pipeline_options import (
+    OcrMode,
+    PdfPipelineOptions,
+    RapidOcrOptions,
+)
+from docling.document_converter import (
+    DocumentConverter,
+    ImageFormatOption,
+    PdfFormatOption,
+)
 import httpx
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
@@ -117,28 +126,107 @@ def build_groq_triage_classifier(settings: Settings):
 
     return _classify
 
-_DOCLING_CONVERTERS: dict[bool, DocumentConverter] = {}
+_DOCLING_CONVERTERS: dict[tuple[bool, str], DocumentConverter] = {}
 _DOCLING_INIT_LOCK = threading.Lock()
+_RAPID_OCR_INSTANCE = None
+_HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
-def get_docling_converter(do_ocr: bool = True) -> DocumentConverter:
+def _build_ocr_options(mode: OcrMode = OcrMode.DEFAULT, text_score: float = 0.35) -> RapidOcrOptions:
+    """Build English-tuned RapidOCR options using onnxruntime if installed, else torch."""
+    backend = "onnxruntime" if importlib.util.find_spec("onnxruntime") else "torch"
+    return RapidOcrOptions(
+        backend=backend,
+        mode=mode,
+        lang=["en"],
+        text_score=text_score,
+        detect_orientation=True,
+        replace_broken_text_layer=True,
+    )
+
+
+def get_docling_converter(
+    do_ocr: bool = True,
+    *,
+    full_page_ocr: bool = False,
+) -> DocumentConverter:
     """Return a pre-initialized, process-wide Docling DocumentConverter singleton.
 
     Instantiates DocumentConverter() and warms up the PDF layout/table pipeline
     once under a lock so burst email processing reuses cached models in memory.
     """
+    mode_key = "full" if full_page_ocr else "default"
+    cache_key = (do_ocr, mode_key)
     with _DOCLING_INIT_LOCK:
-        converter = _DOCLING_CONVERTERS.get(do_ocr)
+        converter = _DOCLING_CONVERTERS.get(cache_key)
         if converter is None:
-            pdf_options = PdfPipelineOptions(do_ocr=do_ocr, do_table_structure=True)
+            if do_ocr:
+                ocr_mode = OcrMode.FULL_PAGE if full_page_ocr else OcrMode.DEFAULT
+                ocr_opts = _build_ocr_options(
+                    mode=ocr_mode,
+                    text_score=0.25 if full_page_ocr else 0.35,
+                )
+                pdf_options = PdfPipelineOptions(
+                    do_ocr=True,
+                    do_table_structure=True,
+                    images_scale=2.0,
+                    ocr_options=ocr_opts,
+                )
+            else:
+                pdf_options = PdfPipelineOptions(
+                    do_ocr=False,
+                    do_table_structure=True,
+                )
+
             converter = DocumentConverter(
                 format_options={
-                    InputFormat.PDF: PdfFormatOption(pipeline_options=pdf_options)
+                    InputFormat.PDF: PdfFormatOption(pipeline_options=pdf_options),
+                    InputFormat.IMAGE: ImageFormatOption(pipeline_options=pdf_options),
                 }
             )
             converter.initialize_pipeline(InputFormat.PDF)
-            _DOCLING_CONVERTERS[do_ocr] = converter
+            _DOCLING_CONVERTERS[cache_key] = converter
         return converter
+
+
+def _ocr_pdf_pages_fallback(content: bytes) -> str:
+    """Direct pypdfium2 + RapidOCR fallback when Docling yields empty text on a scanned PDF."""
+    global _RAPID_OCR_INSTANCE
+    import pypdfium2 as pdfium
+    from rapidocr import EngineType, LangDet, LangRec, RapidOCR
+
+    with _DOCLING_INIT_LOCK:
+        if _RAPID_OCR_INSTANCE is None:
+            engine = (
+                EngineType.ONNXRUNTIME
+                if importlib.util.find_spec("onnxruntime")
+                else EngineType.TORCH
+            )
+            _RAPID_OCR_INSTANCE = RapidOCR(
+                params={
+                    "Global.text_score": 0.25,
+                    "Det.engine_type": engine,
+                    "Det.lang_type": LangDet.CH,
+                    "Cls.engine_type": engine,
+                    "Rec.engine_type": engine,
+                    "Rec.lang_type": LangRec.EN,
+                }
+            )
+        ocr_reader = _RAPID_OCR_INSTANCE
+
+    doc = pdfium.PdfDocument(io.BytesIO(content))
+    try:
+        page_texts: list[str] = []
+        for idx in range(len(doc)):
+            pil_img = doc[idx].render(scale=3.0).to_pil()
+            res = ocr_reader(pil_img)
+            txts = getattr(res, "txts", None) or []
+            cleaned = [str(t).strip() for t in txts if str(t).strip()]
+            if cleaned:
+                page_texts.append("\n".join(cleaned))
+        return "\n\n".join(page_texts).strip()
+    finally:
+        doc.close()
 
 
 def _extract_spreadsheet_markdown(filename: str, content: bytes) -> str:
@@ -186,6 +274,7 @@ def extract_attachment_bytes(
         return _extract_spreadsheet_markdown(filename, content)
 
     if suffix in DOCLING_SUPPORTED_EXTENSIONS:
+        label = "PDF" if suffix == ".pdf" else suffix.lstrip(".").upper()
         try:
             active_converter = converter or get_docling_converter(do_ocr=do_ocr)
             result = active_converter.convert(
@@ -193,11 +282,35 @@ def extract_attachment_bytes(
             )
             markdown = (result.document.export_to_markdown() or "").strip()
         except Exception as exc:
-            label = "PDF" if suffix == ".pdf" else suffix.lstrip(".").upper()
             raise ValueError(f"Invalid {label} attachment ({filename}): {exc}") from exc
 
-        if len(markdown) < 10:
-            label = "PDF" if suffix == ".pdf" else suffix.lstrip(".").upper()
+        meaningful_text = _HTML_COMMENT_RE.sub("", markdown).strip()
+
+        # If a scanned PDF/image yielded empty text or only <!-- image --> markers,
+        # retry with full-page OCR mode (and pypdfium2 + RapidOCR fallback for PDFs).
+        if len(meaningful_text) < 10 and do_ocr and suffix in {".pdf", ".png", ".jpg", ".jpeg", ".tiff"}:
+            try:
+                full_conv = get_docling_converter(do_ocr=True, full_page_ocr=True)
+                full_res = full_conv.convert(
+                    DocumentStream(name=filename, stream=io.BytesIO(content))
+                )
+                full_md = (full_res.document.export_to_markdown() or "").strip()
+                if len(_HTML_COMMENT_RE.sub("", full_md).strip()) >= 10:
+                    markdown = full_md
+                    meaningful_text = _HTML_COMMENT_RE.sub("", markdown).strip()
+            except Exception as exc:
+                logger.warning("Full-page OCR retry failed for %s: %s", filename, exc)
+
+        if len(meaningful_text) < 10 and do_ocr and suffix == ".pdf":
+            try:
+                fallback_text = _ocr_pdf_pages_fallback(content)
+                if len(fallback_text.strip()) >= 10:
+                    markdown = fallback_text
+                    meaningful_text = markdown
+            except Exception as exc:
+                logger.warning("pypdfium2 OCR fallback failed for %s: %s", filename, exc)
+
+        if len(meaningful_text) < 10:
             raise ValueError(
                 f"Invalid {label} attachment ({filename}): extracted content is empty"
             )
