@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Environment
+.env
+
+# Generated local artifacts
+*.log
+*.db
+sample_invoices/generated_*.pdf
+evals/last_eval_results.json

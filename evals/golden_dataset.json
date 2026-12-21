@@ -1,0 +1,341 @@
+[
+  {
+    "case_id": "eval-01",
+    "name": "Standard single-PO email (Apex Wellness)",
+    "email": {
+      "sender": "orders@apexwellness-demo.com",
+      "subject": "Purchase Order PO-2001",
+      "body_preview": "Please find attached our purchase order PO-2001 for stocked clinic supplies.",
+      "attachment_filenames": ["PO_2001.pdf"],
+      "markdown_bundle": "### Email Body\nPlease find attached our purchase order PO-2001 for stocked clinic supplies.\n\n### Attachment 1: PO_2001.pdf\n## PURCHASE ORDER\nPO Number: PO-2001\nBill To: APEX WELLNESS & REHAB CENTER, 742 EVERGREEN TERRACE, AUSTIN, TX 78701\nShip To: APEX WELLNESS & REHAB CENTER, 742 EVERGREEN TERRACE, AUSTIN, TX 78701\n\n| Item ID | Description | Qty | Unit Price |\n|---|---|---|---|\n| 501002 | CLINICAL DIGITAL THERMOMETER INFRARED | 5 | $50.00 |\n| 501001 | PRO-FIT FOAM ROLLER 36 INCH HIGH DENSITY | 4 | $50.00 |"
+    },
+    "expected": {
+      "triage_category": "PROCESS",
+      "is_rush": false,
+      "final_status": "SUCCESS",
+      "orders": [
+        {
+          "po_number": "PO-2001",
+          "source_attachment": "PO_2001.pdf",
+          "same_po_as_attachments": [],
+          "items": [
+            {"item_id": "501002", "quantity": 5},
+            {"item_id": "501001", "quantity": 4}
+          ]
+        }
+      ],
+      "fuzzy_match": {
+        "expected_customer_no": 200115,
+        "expect_manual_review": false
+      },
+      "exception_flags": [],
+      "expected_comment_substrings": []
+    }
+  },
+  {
+    "case_id": "eval-02",
+    "name": "Junk / security alert email",
+    "email": {
+      "sender": "no-reply@accounts.google.com",
+      "subject": "Security alert: New sign-in on Windows",
+      "body_preview": "We noticed a new sign-in to your Google Account on a Windows device. If this was you, you don't need to do anything.",
+      "attachment_filenames": [],
+      "markdown_bundle": ""
+    },
+    "expected": {
+      "triage_category": "JUNK",
+      "is_rush": false,
+      "final_status": "IGNORED_JUNK",
+      "orders": [],
+      "exception_flags": [],
+      "expected_comment_substrings": []
+    }
+  },
+  {
+    "case_id": "eval-03",
+    "name": "Junk / newsletter promotional email",
+    "email": {
+      "sender": "marketing@medsupply-promo.example",
+      "subject": "Winter Catalog Deals - Save 20% This Week Only!",
+      "body_preview": "Browse our seasonal brochure for discounts on clinic chairs and fitness gear. Unsubscribe at any time.",
+      "attachment_filenames": [],
+      "markdown_bundle": ""
+    },
+    "expected": {
+      "triage_category": "JUNK",
+      "is_rush": false,
+      "final_status": "IGNORED_JUNK",
+      "orders": [],
+      "exception_flags": [],
+      "expected_comment_substrings": []
+    }
+  },
+  {
+    "case_id": "eval-04",
+    "name": "Customer care shipment status inquiry",
+    "email": {
+      "sender": "procurement@harborviewsd-demo.edu",
+      "subject": "Where is my shipment from last week?",
+      "body_preview": "Hi team, we placed an order last Tuesday and still haven't received tracking details. Could you check on delivery status?",
+      "attachment_filenames": [],
+      "markdown_bundle": ""
+    },
+    "expected": {
+      "triage_category": "CUSTOMER_CARE",
+      "is_rush": false,
+      "final_status": "MANUAL_REVIEW",
+      "orders": [],
+      "exception_flags": [],
+      "expected_comment_substrings": []
+    }
+  },
+  {
+    "case_id": "eval-05",
+    "name": "Customer care return / damaged item request",
+    "email": {
+      "sender": "purchasing@summitpt-demo.org",
+      "subject": "Damaged foam rollers delivered - return request",
+      "body_preview": "Two cartons arrived crushed and wet yesterday. Please issue an RMA and let us know how to return the damaged items for replacement.",
+      "attachment_filenames": [],
+      "markdown_bundle": ""
+    },
+    "expected": {
+      "triage_category": "CUSTOMER_CARE",
+      "is_rush": false,
+      "final_status": "MANUAL_REVIEW",
+      "orders": [],
+      "exception_flags": [],
+      "expected_comment_substrings": []
+    }
+  },
+  {
+    "case_id": "eval-06",
+    "name": "Multi-PO single PDF",
+    "email": {
+      "sender": "orders@apexwellness-demo.com",
+      "subject": "Two Purchase Orders Attached (PO-1001 & PO-1002)",
+      "body_preview": "Attached PDF contains both PO-1001 and PO-1002 for our Austin clinic.",
+      "attachment_filenames": ["Combined_POs.pdf"],
+      "markdown_bundle": "### Email Body\nAttached PDF contains both PO-1001 and PO-1002 for our Austin clinic.\n\n### Attachment 1: Combined_POs.pdf\n## PURCHASE ORDER 1\nPO Number: PO-1001\nCustomer No: 200115\nBill To: APEX WELLNESS & REHAB CENTER, 742 EVERGREEN TERRACE, AUSTIN, TX 78701\nShip To: APEX WELLNESS & REHAB CENTER, 742 EVERGREEN TERRACE, AUSTIN, TX 78701\n\n| Item ID | Description | Qty |\n|---|---|---|\n| 501001 | PRO-FIT FOAM ROLLER 36 INCH HIGH DENSITY | 6 |\n\n---\n## PURCHASE ORDER 2\nPO Number: PO-1002\nCustomer No: 200115\nBill To: APEX WELLNESS & REHAB CENTER, 742 EVERGREEN TERRACE, AUSTIN, TX 78701\nShip To: APEX WELLNESS & REHAB CENTER, 742 EVERGREEN TERRACE, AUSTIN, TX 78701\n\n| Item ID | Description | Qty |\n|---|---|---|\n| 501002 | CLINICAL DIGITAL THERMOMETER INFRARED | 3 |"
+    },
+    "expected": {
+      "triage_category": "PROCESS",
+      "is_rush": false,
+      "final_status": "SUCCESS",
+      "orders": [
+        {
+          "po_number": "PO-1001",
+          "source_attachment": "Combined_POs.pdf",
+          "same_po_as_attachments": [],
+          "items": [{"item_id": "501001", "quantity": 6}]
+        },
+        {
+          "po_number": "PO-1002",
+          "source_attachment": "Combined_POs.pdf",
+          "same_po_as_attachments": [],
+          "items": [{"item_id": "501002", "quantity": 3}]
+        }
+      ],
+      "fuzzy_match": {
+        "expected_customer_no": 200115,
+        "expect_manual_review": false
+      },
+      "exception_flags": [],
+      "expected_comment_substrings": []
+    }
+  },
+  {
+    "case_id": "eval-07",
+    "name": "Multi-attachment shared PO (no line merge)",
+    "email": {
+      "sender": "purchasing@summitpt-demo.org",
+      "subject": "Order PO-7700 Header and Spreadsheet",
+      "body_preview": "See PO_Header.pdf and Line_Items.xlsx both referencing PO-7700.",
+      "attachment_filenames": ["PO_Header.pdf", "Line_Items.xlsx"],
+      "markdown_bundle": "### Email Body\nSee PO_Header.pdf and Line_Items.xlsx both referencing PO-7700.\n\n### Attachment 1: PO_Header.pdf\n## PURCHASE ORDER\nPO Number: PO-7700\nCustomer No: 200130\nBill To: SUMMIT PHYSICAL THERAPY GROUP, 1850 OAKLAND BLVD, DENVER, CO 80202\nShip To: SUMMIT PHYSICAL THERAPY GROUP, 1850 OAKLAND BLVD, DENVER, CO 80202\n\n| Item ID | Description | Qty |\n|---|---|---|\n| 501004 | CARDIAC AED TRAINER UNIT WITH REMOTE | 2 |\n\n### Attachment 2: Line_Items.xlsx\n#### Sheet: Sheet1\n| PO Number | Customer No | Item ID | Description | Qty |\n|---|---|---|---|---|\n| PO-7700 | 200130 | 501002 | CLINICAL DIGITAL THERMOMETER INFRARED | 10 |"
+    },
+    "expected": {
+      "triage_category": "PROCESS",
+      "is_rush": false,
+      "final_status": "SUCCESS",
+      "orders": [
+        {
+          "po_number": "PO-7700",
+          "source_attachment": "PO_Header.pdf",
+          "same_po_as_attachments": ["Line_Items.xlsx"],
+          "items": [{"item_id": "501004", "quantity": 2}]
+        },
+        {
+          "po_number": "PO-7700",
+          "source_attachment": "Line_Items.xlsx",
+          "same_po_as_attachments": ["PO_Header.pdf"],
+          "items": [{"item_id": "501002", "quantity": 10}]
+        }
+      ],
+      "fuzzy_match": {
+        "expected_customer_no": 200130,
+        "expect_manual_review": false
+      },
+      "exception_flags": [],
+      "expected_comment_substrings": []
+    }
+  },
+  {
+    "case_id": "eval-08",
+    "name": "HIGH/RUSH + RX + OBSOLETE combo (Harborview)",
+    "email": {
+      "sender": "procurement@harborviewsd-demo.edu",
+      "subject": "URGENT RUSH Order PO-8801",
+      "body_preview": "EXPEDITE NEXT DAY delivery needed for PO-8801.",
+      "attachment_filenames": ["PO_8801_Rush.pdf"],
+      "markdown_bundle": "### Email Body\nEXPEDITE NEXT DAY delivery needed for PO-8801.\n\n### Attachment 1: PO_8801_Rush.pdf\n## RUSH PURCHASE ORDER\nPO Number: PO-8801\nPriority: RUSH / OVERNIGHT\nCustomer No: 200145\nBill To: HARBORVIEW SCHOOL DISTRICT, 400 COASTAL HWY, SEATTLE, WA 98101\nShip To: HARBORVIEW SCHOOL DISTRICT, 400 COASTAL HWY, SEATTLE, WA 98101\n\n| Item ID | Description | Qty |\n|---|---|---|\n| 501015 | BLOOD GLUCOSE MONITORING STARTER KIT (RX) | 4 |\n| 501029 | NEBULIZER COMPRESSOR SYSTEM PEDIATRIC (RX) | 2 |\n| 501019 | LEGACY MANUAL SPHYGMOMANOMETER (DISCONTINUED) | 1 |"
+    },
+    "expected": {
+      "triage_category": "PROCESS",
+      "is_rush": true,
+      "final_status": "MANUAL_REVIEW",
+      "orders": [
+        {
+          "po_number": "PO-8801",
+          "source_attachment": "PO_8801_Rush.pdf",
+          "same_po_as_attachments": [],
+          "items": [
+            {"item_id": "501015", "quantity": 4},
+            {"item_id": "501029", "quantity": 2},
+            {"item_id": "501019", "quantity": 1}
+          ]
+        }
+      ],
+      "fuzzy_match": {
+        "expected_customer_no": 200145,
+        "expect_manual_review": false
+      },
+      "exception_flags": ["HIGH/RUSH", "RX", "OBSOLETE"],
+      "expected_comment_substrings": [
+        "HIGH/RUSH order",
+        "RX items: 501015, 501029",
+        "Obsolete items: 501019"
+      ]
+    }
+  },
+  {
+    "case_id": "eval-09",
+    "name": "999 placeholder SKU",
+    "email": {
+      "sender": "orders@apexwellness-demo.com",
+      "subject": "Order PO-9991 Special Non-Catalog Kit",
+      "body_preview": "Please process PO-9991 with custom placeholder SKU 999001.",
+      "attachment_filenames": ["PO_9991.pdf"],
+      "markdown_bundle": "### Email Body\nPlease process PO-9991 with custom placeholder SKU 999001.\n\n### Attachment 1: PO_9991.pdf\n## PURCHASE ORDER\nPO Number: PO-9991\nCustomer No: 200115\nBill To: APEX WELLNESS & REHAB CENTER, 742 EVERGREEN TERRACE, AUSTIN, TX 78701\nShip To: APEX WELLNESS & REHAB CENTER, 742 EVERGREEN TERRACE, AUSTIN, TX 78701\n\n| Item ID | Description | Qty |\n|---|---|---|\n| 999001 | CUSTOM REHAB STARTER BUNDLE | 3 |"
+    },
+    "expected": {
+      "triage_category": "PROCESS",
+      "is_rush": false,
+      "final_status": "MANUAL_REVIEW",
+      "orders": [
+        {
+          "po_number": "PO-9991",
+          "source_attachment": "PO_9991.pdf",
+          "same_po_as_attachments": [],
+          "items": [{"item_id": "999001", "quantity": 3}]
+        }
+      ],
+      "fuzzy_match": {
+        "expected_customer_no": 200115,
+        "expect_manual_review": false
+      },
+      "exception_flags": ["999"],
+      "expected_comment_substrings": ["999 items: 999001"]
+    }
+  },
+  {
+    "case_id": "eval-10",
+    "name": "Supplemental item flag",
+    "email": {
+      "sender": "orders@apexwellness-demo.com",
+      "subject": "Order PO-5501 Supplemental Supply",
+      "body_preview": "Attached PO-5501 includes a supplemental catalog item.",
+      "attachment_filenames": ["PO_5501.pdf"],
+      "markdown_bundle": "### Email Body\nAttached PO-5501 includes a supplemental catalog item.\n\n### Attachment 1: PO_5501.pdf\n## PURCHASE ORDER\nPO Number: PO-5501\nCustomer No: 200115\nBill To: APEX WELLNESS & REHAB CENTER, 742 EVERGREEN TERRACE, AUSTIN, TX 78701\nShip To: APEX WELLNESS & REHAB CENTER, 742 EVERGREEN TERRACE, AUSTIN, TX 78701\n\n| Item ID | Description | Qty | Notes |\n|---|---|---|---|\n| 501002 | CLINICAL DIGITAL THERMOMETER INFRARED | 5 | SUPPLEMENTAL ITEM |"
+    },
+    "expected": {
+      "triage_category": "PROCESS",
+      "is_rush": false,
+      "final_status": "MANUAL_REVIEW",
+      "orders": [
+        {
+          "po_number": "PO-5501",
+          "source_attachment": "PO_5501.pdf",
+          "same_po_as_attachments": [],
+          "items": [{"item_id": "501002", "quantity": 5}]
+        }
+      ],
+      "fuzzy_match": {
+        "expected_customer_no": 200115,
+        "expect_manual_review": false
+      },
+      "exception_flags": ["SUPPLEMENTAL"],
+      "expected_comment_substrings": ["Supplemental items: 501002"]
+    }
+  },
+  {
+    "case_id": "eval-11",
+    "name": "Abbreviated address match (400 Coastal Highway -> 200145)",
+    "email": {
+      "sender": "procurement@harborviewsd-demo.edu",
+      "subject": "Purchase Order PO-4000",
+      "body_preview": "Order PO-4000 for Harborview School District.",
+      "attachment_filenames": ["PO_4000.pdf"],
+      "markdown_bundle": "### Email Body\nOrder PO-4000 for Harborview School District.\n\n### Attachment 1: PO_4000.pdf\n## PURCHASE ORDER\nPO Number: PO-4000\nBill To: Harborview School District, 400 Coastal Highway, Seattle, WA 98101\nShip To: Harborview School District, 400 Coastal Highway, Seattle, WA 98101\n\n| Item ID | Description | Qty |\n|---|---|---|\n| 501002 | CLINICAL DIGITAL THERMOMETER INFRARED | 8 |"
+    },
+    "expected": {
+      "triage_category": "PROCESS",
+      "is_rush": false,
+      "final_status": "SUCCESS",
+      "orders": [
+        {
+          "po_number": "PO-4000",
+          "source_attachment": "PO_4000.pdf",
+          "same_po_as_attachments": [],
+          "items": [{"item_id": "501002", "quantity": 8}]
+        }
+      ],
+      "fuzzy_match": {
+        "expected_customer_no": 200145,
+        "expect_manual_review": false
+      },
+      "exception_flags": [],
+      "expected_comment_substrings": []
+    }
+  },
+  {
+    "case_id": "eval-12",
+    "name": "Wrong street number safety check (402 vs 400 Coastal Hwy)",
+    "email": {
+      "sender": "procurement@harborviewsd-demo.edu",
+      "subject": "Purchase Order PO-4002",
+      "body_preview": "Order PO-4002 for Harborview Annex.",
+      "attachment_filenames": ["PO_4002.pdf"],
+      "markdown_bundle": "### Email Body\nOrder PO-4002 for Harborview Annex.\n\n### Attachment 1: PO_4002.pdf\n## PURCHASE ORDER\nPO Number: PO-4002\nBill To: Harborview School District, 402 Coastal Hwy, Seattle, WA 98101\nShip To: Harborview School District, 402 Coastal Hwy, Seattle, WA 98101\n\n| Item ID | Description | Qty |\n|---|---|---|\n| 501002 | CLINICAL DIGITAL THERMOMETER INFRARED | 4 |"
+    },
+    "expected": {
+      "triage_category": "PROCESS",
+      "is_rush": false,
+      "final_status": "MANUAL_REVIEW",
+      "orders": [
+        {
+          "po_number": "PO-4002",
+          "source_attachment": "PO_4002.pdf",
+          "same_po_as_attachments": [],
+          "items": [{"item_id": "501002", "quantity": 4}]
+        }
+      ],
+      "fuzzy_match": {
+        "expected_customer_no": null,
+        "expect_manual_review": true
+      },
+      "exception_flags": [],
+      "expected_comment_substrings": ["200145"]
+    }
+  }
+]
