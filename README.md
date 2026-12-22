@@ -18,6 +18,28 @@ An end-to-end event-driven order intake, document extraction, fuzzy customer res
 - **Gmail OAuth 2.0 Live Polling:** Connect Gmail accounts directly from `/dashboard` (`gmail.readonly`) with automatic token refresh and `processed_emails` deduplication.
 - **Operations Dashboard (`/dashboard`):** Real-time **Business Order Logs** and **Shipments & Orders** views, status and multi-flag filter chips, clickable SO detail drawer, manual review approval with Customer No override, per-row **Retry**, and log-only **Delete** (preserves existing shipments & sales orders).
 
+## Live Working Demo
+
+### 1. Gmail Order Intake (`ordersprocessing7@gmail.com`)
+Purchase order PDFs (including scanned PDFs like `PO-27-03102-scan.pdf`) arrive in Gmail and are automatically picked up by the OAuth 2.0 background poller:
+
+![Gmail Order Intake](docs/screenshots/01_gmail_inbox.png)
+
+### 2. Business Order Audit Tracker (`/dashboard`)
+Live dashboard showing KPI counters, connected Gmail polling status, multi-flag filters (`HIGH/RUSH`, `RX`, `OBSOLETE`, `999`, `SUPPLEMENTAL`, `SUPERSEDED`), and real-time processing logs:
+
+![Business Order Audit Tracker](docs/screenshots/02_dashboard_logs.png)
+
+### 3. Shipments & Sales Orders View
+Fulfilled shipments (`SHP-10001` – `SHP-10006`) joined with Sales Orders, customer master names, exception flags, totals, and `SHIPPED` statuses:
+
+![Shipments and Sales Orders](docs/screenshots/03_shipments_orders.png)
+
+### 4. Scanned PDF Order Detail Drawer (`SO-10006`)
+Clicking any `SO Number` opens the full Sales Order breakdown—here showing `PO-27-03102-scan.pdf` extracted via Docling OCR with `HIGH/RUSH`, `999` (`999001`), and `SUPPLEMENTAL` (`501024`) tags, customer master info, shipment `SHP-10006`, and line items:
+
+![Order Detail Drawer](docs/screenshots/04_order_detail_drawer.jpg)
+
 ## Architecture
 
 ```text
@@ -76,6 +98,7 @@ An end-to-end event-driven order intake, document extraction, fuzzy customer res
 │   └── app.js                          # Live polling UI, filters, SO detail drawer, Retry & Delete
 ├── alembic/                            # Alembic database migrations (through 0004_superseded_supp_review)
 ├── data/                               # Dummy_Customer_Data.xlsx & Dummy_Items_Data.xlsx
+├── docs/screenshots/                   # Demo screenshots rendered in README
 ├── sample_invoices/                    # Sample PDFs + 5 burst-test JSON email manifests
 ├── evals/                              # 12-case golden dataset & offline/live evaluation runner
 ├── scripts/
